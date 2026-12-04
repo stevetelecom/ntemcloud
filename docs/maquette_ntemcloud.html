@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NtemCloud - Console</title>
+<!-- Polices et icônes Google : Material Icons Outlined uniquement, aucun emoji -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=Material+Icons+Outlined&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0d1f1c;--ink2:#143029;--leaf:#2fbf8f;--amber:#f0a92e;--paper:#f2f5f1;--card:#fff;--line:#dde4de;--txt:#16231f;--mute:#5f6f69;--bad:#d64545;--r:10px}
+*{box-sizing:border-box;margin:0}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--paper);color:var(--txt);min-height:100vh}
+h1,h2,h3,.brand{font-family:'Bricolage Grotesque',sans-serif}
+.mi{font-family:'Material Icons Outlined';font-size:20px;vertical-align:middle;font-style:normal}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+/* ---------- Connexion ---------- */
+#login{position:fixed;inset:0;background:var(--ink);display:grid;place-items:center;z-index:50;padding:16px}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+.lbox{position:relative;width:min(400px,100%);background:rgba(20,48,41,.88);border:1px solid #28574a;border-radius:14px;padding:32px;color:#e9f3ee;backdrop-filter:blur(6px)}
+.brand{font-size:28px;display:flex;align-items:center;gap:8px;color:#fff}
+.brand .mi{color:var(--amber);font-size:30px}
+.lbox p{color:#a9c4ba;margin:6px 0 22px;font-size:14px}
+label{display:block;font-size:13px;margin:14px 0 6px;font-weight:500}
+.fld{position:relative}
+.fld input,.fld select,.fld textarea{width:100%;padding:11px 40px 11px 12px;border-radius:8px;border:1px solid var(--line);font:inherit;background:#fff;color:var(--txt)}
+.lbox .fld input{background:#0d1f1c;border-color:#2c5a4c;color:#fff}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mute);padding:6px}
+.lbox .eye{color:#a9c4ba}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:10px 16px;font-weight:500;background:var(--leaf);color:#04251b;transition:transform .15s,background .15s}
+.btn:hover{background:#45d4a3;transform:translateY(-1px)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.btn.bad{background:var(--bad);color:#fff}
+.lbox .btn{width:100%;justify-content:center;margin-top:22px}
+.err{color:#ff9a9a;font-size:13px;min-height:18px;margin-top:10px}
+
+/* ---------- Structure ---------- */
+#app{display:none;min-height:100vh}
+aside{position:fixed;inset:0 auto 0 0;width:240px;background:var(--ink);color:#cfe3da;padding:20px 12px;display:flex;flex-direction:column;gap:4px;transition:transform .25s;z-index:20}
+aside .brand{padding:0 10px 18px;font-size:22px}
+.nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;color:inherit;background:none;border:0;text-align:left;width:100%}
+.nav:hover{background:var(--ink2)}
+.nav.on{background:var(--ink2);box-shadow:inset 3px 0 var(--amber);color:#fff}
+.sp{flex:1}
+main{margin-left:240px;padding:24px 28px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+header h1{font-size:26px;flex:1}
+#burger{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px}
+.kpi b{font-family:'Bricolage Grotesque';font-size:30px;display:block}
+.kpi span{color:var(--mute);font-size:13px}
+.kpi .mi{float:right;color:var(--leaf)}
+.view{display:none}.view.on{display:block}
+
+/* ---------- Tableau ---------- */
+.tools{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.tools input{flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line)}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:#eef6f1}
+tbody tr.in{animation:rowin .35s ease-out}
+@keyframes rowin{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.pill{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:500}
+.running{background:#d6f5e8;color:#0c6b4b}.building{background:#fdeccb;color:#8a5a00}.failed{background:#fbdcdc;color:#9b2323}.stopped{background:#e6e9e7;color:#555}
+.ic{background:none;border:0;color:var(--mute);padding:5px;border-radius:6px}.ic:hover{background:var(--paper);color:var(--txt)}
+
+/* ---------- Journaux, mobile ---------- */
+pre{background:#08130f;color:#9be8c6;border-radius:8px;padding:14px;font:13px/1.6 monospace;min-height:220px;max-height:320px;overflow:auto;white-space:pre-wrap}
+.qr{width:110px;height:110px;background:repeating-conic-gradient(#0d1f1c 0 25%,#fff 0 50%) 0 0/22px 22px;border:6px solid #fff;outline:1px solid var(--line);border-radius:6px}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:var(--leaf);transition:width .8s}
+
+/* ---------- Modal et toast ---------- */
+.ov{position:fixed;inset:0;background:rgba(5,15,12,.6);display:none;place-items:center;z-index:60;padding:16px}
+.ov.on{display:grid}
+.modal{background:#fff;border-radius:14px;padding:24px;width:min(460px,100%);animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.modal h2{margin-bottom:4px}
+.acts{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+#toasts{position:fixed;right:18px;bottom:18px;display:grid;gap:10px;z-index:90}
+.toast{display:flex;gap:10px;align-items:center;background:var(--ink);color:#fff;padding:12px 16px;border-radius:10px;border-left:4px solid var(--leaf);animation:pop .25s}
+.toast.bad{border-color:var(--bad)}
+
+@media(max-width:860px){aside{transform:translateX(-100%)}aside.open{transform:none}main{margin-left:0;padding:18px 14px}#burger{display:inline-flex}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Connexion avec fond animé (courbes de gravitation) ===== -->
+<section id="login">
+  <canvas id="bg"></canvas>
+  <form class="lbox" id="lform" autocomplete="off" novalidate>
+    <div class="brand"><i class="mi">cloud_queue</i>NtemCloud</div>
+    <p>Déployez vos applications web et mobiles depuis un simple push.</p>
+    <label for="em">Adresse e-mail</label>
+    <div class="fld"><input id="em" type="email" maxlength="120" placeholder="vous@exemple.com"></div>
+    <label for="pw">Mot de passe</label>
+    <div class="fld"><input id="pw" type="password" maxlength="64" placeholder="8 caractères minimum">
+      <button type="button" class="eye" data-eye="pw" aria-label="Afficher le mot de passe"><i class="mi">visibility</i></button></div>
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn" type="submit"><i class="mi">login</i>Se connecter</button>
+  </form>
+</section>
+
+<!-- ===== Console ===== -->
+<div id="app">
+  <aside id="side">
+    <div class="brand"><i class="mi">cloud_queue</i>NtemCloud</div>
+    <button class="nav on" data-v="dash"><i class="mi">space_dashboard</i>Tableau de bord</button>
+    <button class="nav" data-v="proj"><i class="mi">deployed_code</i>Projets</button>
+    <button class="nav" data-v="logs"><i class="mi">terminal</i>Déploiements</button>
+    <button class="nav" data-v="mob"><i class="mi">smartphone</i>Applications mobiles</button>
+    <button class="nav" data-v="dom"><i class="mi">language</i>Domaines</button>
+    <div class="sp"></div>
+    <button class="nav" id="out"><i class="mi">logout</i>Déconnexion</button>
+  </aside>
+
+  <main>
+    <header>
+      <button class="ic" id="burger" aria-label="Menu"><i class="mi">menu</i></button>
+      <h1 id="title">Tableau de bord</h1>
+      <button class="btn" id="newp"><i class="mi">add</i>Nouveau projet</button>
+    </header>
+
+    <!-- Tableau de bord -->
+    <section class="view on" id="v-dash">
+      <div class="grid">
+        <div class="card kpi"><i class="mi">deployed_code</i><b id="k1">0</b><span>Projets actifs</span></div>
+        <div class="card kpi"><i class="mi">rocket_launch</i><b>128</b><span>Déploiements ce mois</span></div>
+        <div class="card kpi"><i class="mi">memory</i><b>3,2 Go</b><span>Mémoire utilisée sur 8 Go</span></div>
+        <div class="card kpi"><i class="mi">verified_user</i><b>12/12</b><span>Certificats HTTPS valides</span></div>
+      </div>
+      <div class="two">
+        <div class="card"><h3>Ressources du serveur</h3><br>
+          <span>Processeur 38 %</span><div class="bar"><i style="width:38%"></i></div>
+          <span>Mémoire 40 %</span><div class="bar"><i style="width:40%"></i></div>
+          <span>Disque 62 %</span><div class="bar"><i style="width:62%;background:var(--amber)"></i></div></div>
+        <div class="card"><h3>Derniers déploiements</h3><br><div id="recent"></div></div>
+      </div>
+    </section>
+
+    <!-- Projets : CRUD par modals -->
+    <section class="view" id="v-proj">
+      <div class="card">
+        <div class="tools"><input id="q" placeholder="Rechercher un projet" maxlength="60" aria-label="Rechercher"></div>
+        <div class="wrap"><table><thead><tr><th>Projet</th><th>Type</th><th>Branche</th><th>Statut</th><th>Adresse</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Déploiements : journaux en direct -->
+    <section class="view" id="v-logs">
+      <div class="card"><div class="tools"><h3 style="flex:1">Journal de build</h3>
+        <button class="btn" id="dep"><i class="mi">play_arrow</i>Lancer un déploiement</button></div>
+        <pre id="log">En attente d'un push...</pre></div>
+    </section>
+
+    <!-- Mobile -->
+    <section class="view" id="v-mob">
+      <div class="two">
+        <div class="card"><h3>Songo - Android</h3><p style="color:var(--mute);margin:4px 0 14px">Version 1.3.0, canal stable</p>
+          <div style="display:flex;gap:16px;align-items:center"><div class="qr" role="img" aria-label="QR code de téléchargement"></div>
+          <div><button class="btn" data-toast="Lien de téléchargement copié"><i class="mi">download</i>Télécharger l'APK</button>
+          <p style="font-size:13px;color:var(--mute);margin-top:10px">SHA-256 vérifié</p></div></div></div>
+        <div class="card"><h3>Historique des versions</h3><br>
+          <table style="min-width:0"><tbody><tr><td>1.3.0</td><td>Stable</td><td>04/12/2026</td></tr><tr><td>1.3.0-beta</td><td>Bêta</td><td>02/12/2026</td></tr><tr><td>1.2.4</td><td>Stable</td><td>25/11/2026</td></tr></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Domaines -->
+    <section class="view" id="v-dom">
+      <div class="card"><div class="wrap"><table><thead><tr><th>Domaine</th><th>Projet</th><th>HTTPS</th></tr></thead><tbody>
+        <tr><td>boussolefret.ntemcloud.app</td><td>BoussoleFret IA</td><td><span class="pill running">Valide</span></td></tr>
+        <tr><td>edupay.ntemcloud.app</td><td>EduPay Cameroun</td><td><span class="pill running">Valide</span></td></tr>
+        <tr><td>vigira.ntemcloud.app</td><td>VIGIRA</td><td><span class="pill building">En émission</span></td></tr>
+      </tbody></table></div></div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal de création, modification -->
+<div class="ov" id="m-form"><form class="modal" id="pform" novalidate>
+  <h2 id="mt">Nouveau projet</h2>
+  <label for="pn">Nom du projet</label><div class="fld"><input id="pn" maxlength="40" placeholder="mon-application"></div>
+  <label for="pt">Type</label><div class="fld"><select id="pt"><option>Web</option><option>API</option><option>Statique</option><option>Mobile</option></select></div>
+  <label for="pb">Branche liée</label><div class="fld"><input id="pb" value="main" maxlength="40"></div>
+  <div class="err" id="perr" role="alert"></div>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn" type="submit"><i class="mi">check</i>Enregistrer</button></div>
+</form></div>
+
+<!-- Modal de suppression -->
+<div class="ov" id="m-del"><div class="modal"><h2>Supprimer le projet</h2>
+  <p style="margin-top:8px;color:var(--mute)">Le conteneur, les domaines et les variables seront supprimés. Cette action est définitive.</p>
+  <div class="acts"><button class="btn ghost" data-close>Annuler</button><button class="btn bad" id="delok"><i class="mi">delete</i>Supprimer</button></div></div></div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* Données de démonstration (en production : API Laravel avec requêtes préparées) */
+let projects=[
+ {id:1,name:'boussolefret-ia',type:'Web',branch:'main',status:'running'},
+ {id:2,name:'edupay-cameroun',type:'Web',branch:'main',status:'running'},
+ {id:3,name:'songo-mobile',type:'Mobile',branch:'release',status:'building'},
+ {id:4,name:'vigira-api',type:'API',branch:'develop',status:'failed'}];
+let nextId=5, editId=null, delId=null;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LABEL={running:'En ligne',building:'Build en cours',failed:'Échec',stopped:'Arrêté'};
+
+/* Création d'éléments via textContent : aucune injection HTML (protection XSS) */
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function icon(name){return el('i','mi',name)}
+
+/* Notification toast */
+function toast(msg,bad){const t=el('div','toast'+(bad?' bad':''));t.append(icon(bad?'error_outline':'check_circle'),el('span','',msg));$('#toasts').append(t);setTimeout(()=>t.remove(),3200)}
+
+/* Validation stricte : lettres minuscules, chiffres, tiret */
+const okName=v=>/^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/.test(v);
+
+/* Rendu du tableau */
+function render(){
+  const f=$('#q').value.trim().toLowerCase(), tb=$('#tb'); tb.replaceChildren();
+  projects.filter(p=>p.name.includes(f)).forEach(p=>{
+    const tr=el('tr','in');
+    tr.append(el('td','',p.name),el('td','',p.type),el('td','',p.branch));
+    const st=el('td'); st.append(el('span','pill '+p.status,LABEL[p.status])); tr.append(st);
+    tr.append(el('td','',p.name+'.ntemcloud.app'));
+    const a=el('td'); a.style.whiteSpace='nowrap';
+    [['edit','Modifier',()=>openForm(p)],['delete','Supprimer',()=>{delId=p.id;$('#m-del').classList.add('on')}]].forEach(([i,l,fn])=>{
+      const b=el('button','ic');b.title=l;b.setAttribute('aria-label',l);b.append(icon(i));b.onclick=fn;a.append(b)});
+    tr.append(a); tb.append(tr);
+  });
+  $('#k1').textContent=projects.filter(p=>p.status==='running').length;
+  const r=$('#recent'); r.replaceChildren();
+  projects.slice(0,4).forEach(p=>{const d=el('div');d.style.cssText='display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)';
+    const s=el('span','pill '+p.status,LABEL[p.status]);d.append(el('span','',p.name),s);r.append(d)});
+}
+
+/* Modal formulaire */
+function openForm(p){editId=p?p.id:null;$('#mt').textContent=p?'Modifier le projet':'Nouveau projet';
+  $('#pn').value=p?p.name:'';$('#pt').value=p?p.type:'Web';$('#pb').value=p?p.branch:'main';$('#perr').textContent='';$('#m-form').classList.add('on');$('#pn').focus()}
+$('#newp').onclick=()=>openForm(null);
+$('#pform').onsubmit=e=>{e.preventDefault();
+  const n=$('#pn').value.trim().toLowerCase(), b=$('#pb').value.trim();
+  if(!okName(n)){$('#perr').textContent='Nom invalide : 3 à 40 caractères, minuscules, chiffres et tirets.';return}
+  if(!/^[\w./-]{1,40}$/.test(b)){$('#perr').textContent='Nom de branche invalide.';return}
+  if(editId){Object.assign(projects.find(p=>p.id===editId),{name:n,type:$('#pt').value,branch:b});toast('Projet modifié')}
+  else{projects.unshift({id:nextId++,name:n,type:$('#pt').value,branch:b,status:'building'});toast('Projet créé')}
+  $('#m-form').classList.remove('on');render()};
+$('#delok').onclick=()=>{projects=projects.filter(p=>p.id!==delId);$('#m-del').classList.remove('on');toast('Projet supprimé');render()};
+$$('[data-close]').forEach(b=>b.onclick=()=>$$('.ov').forEach(o=>o.classList.remove('on')));
+$$('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on')}));
+$('#q').oninput=render;
+$$('[data-toast]').forEach(b=>b.onclick=()=>toast(b.dataset.toast));
+
+/* Navigation */
+const T={dash:'Tableau de bord',proj:'Projets',logs:'Déploiements',mob:'Applications mobiles',dom:'Domaines'};
+$$('.nav[data-v]').forEach(b=>b.onclick=()=>{$$('.nav').forEach(n=>n.classList.remove('on'));b.classList.add('on');
+  $$('.view').forEach(v=>v.classList.remove('on'));$('#v-'+b.dataset.v).classList.add('on');$('#title').textContent=T[b.dataset.v];$('#side').classList.remove('open')});
+$('#burger').onclick=()=>$('#side').classList.toggle('open');
+
+/* Simulation du journal de build */
+$('#dep').onclick=()=>{const L=['Webhook GitHub reçu, signature valide','Clonage du dépôt, branche main','Détection : Node 20 (Nixpacks)','npm ci ... terminé','npm run build ... terminé','Image poussée vers le registre privé','Démarrage du nouveau conteneur','Contrôle /health ... 200 OK','Bascule Traefik, arrêt de l\'ancien conteneur','Déploiement réussi : https://mon-app.ntemcloud.app'];
+  const log=$('#log');log.textContent='';let i=0;toast('Déploiement lancé');
+  const t=setInterval(()=>{log.textContent+='['+new Date().toLocaleTimeString('fr-FR')+'] '+L[i]+'\n';log.scrollTop=log.scrollHeight;if(++i>=L.length){clearInterval(t);toast('Déploiement terminé')}},550)};
+
+/* Connexion (démonstration : validation côté client uniquement) */
+$$('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye),show=i.type==='password';i.type=show?'text':'password';b.firstChild.textContent=show?'visibility_off':'visibility';b.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe')});
+$('#lform').onsubmit=e=>{e.preventDefault();
+  if(!/^[^\s@]{1,64}@[^\s@]{1,60}\.[^\s@]{2,}$/.test($('#em').value.trim())){$('#lerr').textContent='Adresse e-mail invalide.';return}
+  if($('#pw').value.length<8){$('#lerr').textContent='Le mot de passe doit contenir au moins 8 caractères.';return}
+  $('#login').style.display='none';$('#app').style.display='block';cancelAnimationFrame(raf);render();toast('Connexion réussie')};
+$('#out').onclick=()=>{$('#app').style.display='none';$('#login').style.display='grid';$('#pw').value='';anim()};
+
+/* Fond animé : orbites et courbes de gravitation */
+const cv=$('#bg'),cx=cv.getContext('2d');let raf,t0=0;
+function size(){cv.width=innerWidth;cv.height=innerHeight}addEventListener('resize',size);size();
+function anim(){t0+=.004;cx.fillStyle='rgba(13,31,28,.18)';cx.fillRect(0,0,cv.width,cv.height);
+  const mx=cv.width/2,my=cv.height/2;
+  for(let k=1;k<=7;k++){cx.beginPath();cx.strokeStyle='rgba(47,191,143,'+(.5-k*.05)+')';
+    for(let a=0;a<6.3;a+=.05){const r=k*55+Math.sin(a*3+t0*k)*10;const x=mx+Math.cos(a)*r*1.5,y=my+Math.sin(a)*r*.8;a?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
+    const a=t0*(2/k)*3+k;cx.beginPath();cx.fillStyle=k%2?'#f0a92e':'#2fbf8f';cx.arc(mx+Math.cos(a)*k*55*1.5,my+Math.sin(a)*k*55*.8,3,0,7);cx.fill()}
+  raf=requestAnimationFrame(anim)}
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)anim();
+</script>
+</body>
+</html>
