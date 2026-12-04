@@ -4,121 +4,171 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NtemCloud - Console</title>
-<!-- Polices et icônes Google : Material Icons Outlined uniquement, aucun emoji -->
+<!-- Google Fonts + Material Icons Outlined (aucun emoji) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=Material+Icons+Outlined&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Manrope:wght@400;500;600&family=Material+Icons+Outlined&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0d1f1c;--ink2:#143029;--leaf:#2fbf8f;--amber:#f0a92e;--paper:#f2f5f1;--card:#fff;--line:#dde4de;--txt:#16231f;--mute:#5f6f69;--bad:#d64545;--r:10px}
+/* Palette : bleu nuit + bleu électrique + orange signal */
+:root{--navy:#081a3a;--navy2:#0f2859;--blue:#2f6bff;--sky:#62c7ff;--orange:#ff7a1a;--orange2:#ffa14d;--paper:#f3f6fc;--card:#fff;--line:#dfe6f3;--txt:#0d1b36;--mute:#5d6b87;--bad:#e5484d;--ok:#12b886;--r:14px}
 *{box-sizing:border-box;margin:0}
-body{font-family:'IBM Plex Sans',sans-serif;background:var(--paper);color:var(--txt);min-height:100vh}
-h1,h2,h3,.brand{font-family:'Bricolage Grotesque',sans-serif}
-.mi{font-family:'Material Icons Outlined';font-size:20px;vertical-align:middle;font-style:normal}
+body{font-family:'Manrope',sans-serif;background:var(--paper);color:var(--txt);min-height:100vh}
+h1,h2,h3,.brand{font-family:'Sora',sans-serif}
+.mi{font-family:'Material Icons Outlined';font-size:20px;vertical-align:middle;font-style:normal;font-weight:400}
 button{font:inherit;cursor:pointer}
-:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 
-/* ---------- Connexion ---------- */
-#login{position:fixed;inset:0;background:var(--ink);display:grid;place-items:center;z-index:50;padding:16px}
-#bg{position:absolute;inset:0;width:100%;height:100%}
-.lbox{position:relative;width:min(400px,100%);background:rgba(20,48,41,.88);border:1px solid #28574a;border-radius:14px;padding:32px;color:#e9f3ee;backdrop-filter:blur(6px)}
-.brand{font-size:28px;display:flex;align-items:center;gap:8px;color:#fff}
-.brand .mi{color:var(--amber);font-size:30px}
-.lbox p{color:#a9c4ba;margin:6px 0 22px;font-size:14px}
-label{display:block;font-size:13px;margin:14px 0 6px;font-weight:500}
+/* ---------- Connexion : scène 3D (canvas) + formulaire verre ---------- */
+#login{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:1.1fr 1fr;background:radial-gradient(120% 90% at 20% 10%,#14336f 0%,var(--navy) 60%)}
+#globe{position:absolute;left:0;top:0;width:60%;height:100%}
+.hero{position:relative;align-self:end;padding:56px;color:#fff;max-width:560px}
+.hero h2{font-size:clamp(28px,3.4vw,44px);line-height:1.1;font-weight:800}
+.hero h2 em{font-style:normal;color:var(--orange)}
+.hero p{margin-top:14px;color:#b9c8ea;line-height:1.6}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.chips span{border:1px solid #2c4a8c;border-radius:99px;padding:6px 12px;font-size:13px;color:#cfe0ff;background:rgba(47,107,255,.15)}
+.lside{position:relative;display:grid;place-items:center;padding:20px}
+.lbox{width:min(400px,100%);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:32px;color:#fff;backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(0,0,0,.4);transform-style:preserve-3d}
+.brand{font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--orange),#ff4d6d);color:#fff;box-shadow:0 6px 18px rgba(255,122,26,.5)}
+.lbox p.sub{color:#b9c8ea;margin:8px 0 18px;font-size:14px}
+label{display:block;font-size:13px;margin:14px 0 6px;font-weight:600}
 .fld{position:relative}
-.fld input,.fld select,.fld textarea{width:100%;padding:11px 40px 11px 12px;border-radius:8px;border:1px solid var(--line);font:inherit;background:#fff;color:var(--txt)}
-.lbox .fld input{background:#0d1f1c;border-color:#2c5a4c;color:#fff}
-.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mute);padding:6px}
-.lbox .eye{color:#a9c4ba}
-.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:10px 16px;font-weight:500;background:var(--leaf);color:#04251b;transition:transform .15s,background .15s}
-.btn:hover{background:#45d4a3;transform:translateY(-1px)}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
-.btn.bad{background:var(--bad);color:#fff}
+.fld input,.fld select{width:100%;padding:12px 44px 12px 14px;border-radius:10px;border:1px solid var(--line);font:inherit;background:#fff;color:var(--txt)}
+.lbox .fld input{background:rgba(8,26,58,.7);border-color:#34559c;color:#fff}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mute);padding:7px}
+.lbox .eye{color:#b9c8ea}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:11px 18px;font-weight:600;background:linear-gradient(135deg,var(--orange),#ff5e3a);color:#fff;box-shadow:0 8px 20px rgba(255,122,26,.35);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(255,122,26,.45)}
+.btn.blue{background:linear-gradient(135deg,var(--blue),#1d4fd8);box-shadow:0 8px 20px rgba(47,107,255,.3)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--txt);box-shadow:none}
+.btn.bad{background:var(--bad);box-shadow:none}
 .lbox .btn{width:100%;justify-content:center;margin-top:22px}
-.err{color:#ff9a9a;font-size:13px;min-height:18px;margin-top:10px}
+.err{color:#ffb4b4;font-size:13px;min-height:18px;margin-top:10px}
+.modal .err{color:var(--bad)}
 
-/* ---------- Structure ---------- */
+/* ---------- Console ---------- */
 #app{display:none;min-height:100vh}
-aside{position:fixed;inset:0 auto 0 0;width:240px;background:var(--ink);color:#cfe3da;padding:20px 12px;display:flex;flex-direction:column;gap:4px;transition:transform .25s;z-index:20}
-aside .brand{padding:0 10px 18px;font-size:22px}
-.nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;color:inherit;background:none;border:0;text-align:left;width:100%}
-.nav:hover{background:var(--ink2)}
-.nav.on{background:var(--ink2);box-shadow:inset 3px 0 var(--amber);color:#fff}
+aside{position:fixed;inset:0 auto 0 0;width:250px;background:linear-gradient(180deg,var(--navy) 0%,#0c2150 100%);color:#c3d1f0;padding:22px 14px;display:flex;flex-direction:column;gap:4px;z-index:20;transition:transform .25s}
+aside .brand{color:#fff;padding:0 8px 22px;font-size:22px}
+.nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;color:inherit;background:none;border:0;text-align:left;width:100%;font-weight:500;transition:background .2s,transform .2s}
+.nav:hover{background:rgba(255,255,255,.07);transform:translateX(3px)}
+.nav.on{background:linear-gradient(90deg,rgba(255,122,26,.95),rgba(255,122,26,.6));color:#fff;box-shadow:0 8px 20px rgba(255,122,26,.3)}
 .sp{flex:1}
-main{margin-left:240px;padding:24px 28px 60px}
+.plan{background:rgba(47,107,255,.2);border:1px solid #2c4a8c;border-radius:12px;padding:12px;font-size:13px;margin-bottom:8px}
+main{margin-left:250px;padding:26px 30px 70px}
 header{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
 header h1{font-size:26px;flex:1}
 #burger{display:none}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px}
-.kpi b{font-family:'Bricolage Grotesque';font-size:30px;display:block}
-.kpi span{color:var(--mute);font-size:13px}
-.kpi .mi{float:right;color:var(--leaf)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:0 4px 18px rgba(13,27,54,.05)}
 .view{display:none}.view.on{display:block}
+.two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));margin-bottom:18px}
 
-/* ---------- Tableau ---------- */
-.tools{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-.tools input{flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+/* Hero 3D du tableau de bord : baie de serveurs en CSS 3D */
+.top{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-bottom:18px}
+.banner{position:relative;overflow:hidden;border-radius:var(--r);padding:28px;color:#fff;background:linear-gradient(120deg,var(--navy2),var(--blue) 70%,#4a8dff);min-height:250px;display:flex;align-items:center}
+.banner h2{font-size:26px;max-width:300px;line-height:1.2}
+.banner p{color:#d3e1ff;margin:10px 0 18px;max-width:300px;font-size:14px}
+.stage{position:absolute;right:30px;top:50%;margin-top:-90px;width:230px;height:180px;perspective:900px}
+.rack{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:sway 9s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotateX(-18deg) rotateY(-28deg)}50%{transform:rotateX(-14deg) rotateY(-8deg)}}
+.unit{position:absolute;left:30px;width:150px;height:34px;transform-style:preserve-3d}
+.unit>div{position:absolute}
+.uf{width:150px;height:34px;background:linear-gradient(#1a3a7c,#102a5c);border:1px solid #4a74d6;border-radius:4px;transform:translateZ(40px);display:flex;align-items:center;gap:6px;padding:0 10px}
+.ur{width:80px;height:34px;left:150px;background:#0b1f48;border:1px solid #3a62b8;transform-origin:left;transform:rotateY(90deg)}
+.ut{width:150px;height:80px;top:-40px;background:#2a52b0;border:1px solid #4a74d6;transform-origin:bottom;transform:translateZ(0) rotateX(90deg) translateZ(-40px) translateY(40px);display:none}
+.led{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 8px var(--orange);animation:blink 1.4s infinite}
+.led.g{background:#3ddc97;box-shadow:0 0 8px #3ddc97;animation-delay:.5s}
+.bar2{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18)}
+@keyframes blink{50%{opacity:.25}}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpi{transition:transform .15s ease-out;transform-style:preserve-3d;will-change:transform}
+.kpi .mi{float:right;color:var(--orange);background:#fff1e6;border-radius:10px;padding:7px}
+.kpi b{font-family:'Sora';font-size:28px;display:block;margin-top:2px}
+.kpi span{color:var(--mute);font-size:13px}
+
+/* Pipeline animé */
+.pipe{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.node{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;min-width:84px}
+.node i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#e9f0ff;color:var(--blue)}
+.node.live i{background:linear-gradient(135deg,var(--orange),#ff5e3a);color:#fff;animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,122,26,.5)}70%{box-shadow:0 0 0 14px rgba(255,122,26,0)}100%{box-shadow:0 0 0 0 rgba(255,122,26,0)}}
+.link{flex:1;min-width:20px;height:3px;background:repeating-linear-gradient(90deg,var(--blue) 0 8px,transparent 8px 14px);background-size:28px 3px;animation:flow 1s linear infinite;margin-bottom:22px}
+@keyframes flow{to{background-position:28px 0}}
+
+/* Tableau */
+.tools{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.tools input{flex:1;min-width:180px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;font:inherit}
 .wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:640px}
-th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:10px;border-bottom:1px solid var(--line)}
-td{padding:12px 10px;border-bottom:1px solid var(--line)}
-tbody tr{transition:background .15s}
-tbody tr:hover{background:#eef6f1}
-tbody tr.in{animation:rowin .35s ease-out}
-@keyframes rowin{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
-.pill{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:500}
-.running{background:#d6f5e8;color:#0c6b4b}.building{background:#fdeccb;color:#8a5a00}.failed{background:#fbdcdc;color:#9b2323}.stopped{background:#e6e9e7;color:#555}
-.ic{background:none;border:0;color:var(--mute);padding:5px;border-radius:6px}.ic:hover{background:var(--paper);color:var(--txt)}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px;border-bottom:2px solid var(--line)}
+td{padding:13px 10px;border-bottom:1px solid var(--line)}
+tbody tr{transition:background .15s,transform .15s}
+tbody tr:hover{background:#f0f5ff;transform:translateX(3px)}
+tbody tr.in{animation:rowin .4s ease-out}
+@keyframes rowin{from{opacity:0;transform:translateY(10px) rotateX(-25deg)}to{opacity:1;transform:none}}
+.pill{padding:4px 11px;border-radius:99px;font-size:12px;font-weight:600}
+.running{background:#d7f7ec;color:#0a7a58}.building{background:#ffe8d2;color:#a24b00}.failed{background:#fde0e1;color:#a3262b}
+.ic{background:none;border:0;color:var(--mute);padding:6px;border-radius:8px}.ic:hover{background:#eaf0ff;color:var(--blue)}
 
-/* ---------- Journaux, mobile ---------- */
-pre{background:#08130f;color:#9be8c6;border-radius:8px;padding:14px;font:13px/1.6 monospace;min-height:220px;max-height:320px;overflow:auto;white-space:pre-wrap}
-.qr{width:110px;height:110px;background:repeating-conic-gradient(#0d1f1c 0 25%,#fff 0 50%) 0 0/22px 22px;border:6px solid #fff;outline:1px solid var(--line);border-radius:6px}
-.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:var(--leaf);transition:width .8s}
+/* Journaux, mobile */
+pre{background:#061228;color:#8fd3ff;border-radius:12px;padding:16px;font:13px/1.7 monospace;min-height:240px;max-height:340px;overflow:auto;white-space:pre-wrap;border:1px solid #17306a}
+.qr{width:112px;height:112px;background:repeating-conic-gradient(#081a3a 0 25%,#fff 0 50%) 0 0/22px 22px;border:7px solid #fff;outline:1px solid var(--line);border-radius:8px}
+.bar{height:9px;background:#e7edf9;border-radius:9px;overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--sky));border-radius:9px}
 
-/* ---------- Modal et toast ---------- */
-.ov{position:fixed;inset:0;background:rgba(5,15,12,.6);display:none;place-items:center;z-index:60;padding:16px}
+/* Modal, toast */
+.ov{position:fixed;inset:0;background:rgba(6,18,40,.65);backdrop-filter:blur(3px);display:none;place-items:center;z-index:60;padding:16px;perspective:900px}
 .ov.on{display:grid}
-.modal{background:#fff;border-radius:14px;padding:24px;width:min(460px,100%);animation:pop .2s ease-out}
-@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.modal{background:#fff;border-radius:16px;padding:26px;width:min(460px,100%);animation:flip .3s ease-out}
+@keyframes flip{from{opacity:0;transform:rotateX(-18deg) translateY(20px)}to{opacity:1;transform:none}}
 .modal h2{margin-bottom:4px}
 .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
 #toasts{position:fixed;right:18px;bottom:18px;display:grid;gap:10px;z-index:90}
-.toast{display:flex;gap:10px;align-items:center;background:var(--ink);color:#fff;padding:12px 16px;border-radius:10px;border-left:4px solid var(--leaf);animation:pop .25s}
-.toast.bad{border-color:var(--bad)}
+.toast{display:flex;gap:10px;align-items:center;background:var(--navy);color:#fff;padding:13px 18px;border-radius:12px;border-left:5px solid var(--orange);box-shadow:0 12px 30px rgba(0,0,0,.25);animation:flip .3s}
+.toast.bad{border-color:var(--bad)}.toast .mi{color:var(--orange2)}
 
-@media(max-width:860px){aside{transform:translateX(-100%)}aside.open{transform:none}main{margin-left:0;padding:18px 14px}#burger{display:inline-flex}}
+@media(max-width:900px){
+ #login{grid-template-columns:1fr}#globe{width:100%;opacity:.5}.hero{display:none}
+ aside{transform:translateX(-100%)}aside.open{transform:none}main{margin-left:0;padding:18px 14px}#burger{display:inline-flex}
+ .top{grid-template-columns:1fr}.stage{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
-<!-- ===== Connexion avec fond animé (courbes de gravitation) ===== -->
+<!-- ===== Connexion : globe 3D de noeuds + formulaire ===== -->
 <section id="login">
-  <canvas id="bg"></canvas>
-  <form class="lbox" id="lform" autocomplete="off" novalidate>
-    <div class="brand"><i class="mi">cloud_queue</i>NtemCloud</div>
-    <p>Déployez vos applications web et mobiles depuis un simple push.</p>
-    <label for="em">Adresse e-mail</label>
-    <div class="fld"><input id="em" type="email" maxlength="120" placeholder="vous@exemple.com"></div>
-    <label for="pw">Mot de passe</label>
-    <div class="fld"><input id="pw" type="password" maxlength="64" placeholder="8 caractères minimum">
-      <button type="button" class="eye" data-eye="pw" aria-label="Afficher le mot de passe"><i class="mi">visibility</i></button></div>
-    <div class="err" id="lerr" role="alert"></div>
-    <button class="btn" type="submit"><i class="mi">login</i>Se connecter</button>
-  </form>
+  <canvas id="globe"></canvas>
+  <div class="hero">
+    <h2>Un <em>git push</em>, et votre application est en ligne.</h2>
+    <p>Hébergez vos applications web et mobiles sur votre propre infrastructure, avec HTTPS automatique et déploiement continu.</p>
+    <div class="chips"><span>Déploiement continu</span><span>HTTPS automatique</span><span>APK Flutter</span><span>Docker</span></div>
+  </div>
+  <div class="lside">
+    <form class="lbox tilt" id="lform" autocomplete="off" novalidate>
+      <div class="brand"><span class="logo"><i class="mi">cloud_queue</i></span>NtemCloud</div>
+      <p class="sub">Connectez-vous à votre console.</p>
+      <label for="em">Adresse e-mail</label>
+      <div class="fld"><input id="em" type="email" maxlength="120" placeholder="vous@exemple.com"></div>
+      <label for="pw">Mot de passe</label>
+      <div class="fld"><input id="pw" type="password" maxlength="64" placeholder="8 caractères minimum">
+        <button type="button" class="eye" data-eye="pw" aria-label="Afficher le mot de passe"><i class="mi">visibility</i></button></div>
+      <div class="err" id="lerr" role="alert"></div>
+      <button class="btn" type="submit"><i class="mi">login</i>Se connecter</button>
+    </form>
+  </div>
 </section>
 
 <!-- ===== Console ===== -->
 <div id="app">
   <aside id="side">
-    <div class="brand"><i class="mi">cloud_queue</i>NtemCloud</div>
+    <div class="brand"><span class="logo"><i class="mi">cloud_queue</i></span>NtemCloud</div>
     <button class="nav on" data-v="dash"><i class="mi">space_dashboard</i>Tableau de bord</button>
     <button class="nav" data-v="proj"><i class="mi">deployed_code</i>Projets</button>
     <button class="nav" data-v="logs"><i class="mi">terminal</i>Déploiements</button>
     <button class="nav" data-v="mob"><i class="mi">smartphone</i>Applications mobiles</button>
     <button class="nav" data-v="dom"><i class="mi">language</i>Domaines</button>
     <div class="sp"></div>
+    <div class="plan"><b>Plan Gratuit</b><div class="bar" style="margin:8px 0 4px"><i style="width:55%"></i></div>3 projets sur 5 utilisés</div>
     <button class="nav" id="out"><i class="mi">logout</i>Déconnexion</button>
   </aside>
 
@@ -129,24 +179,37 @@ pre{background:#08130f;color:#9be8c6;border-radius:8px;padding:14px;font:13px/1.
       <button class="btn" id="newp"><i class="mi">add</i>Nouveau projet</button>
     </header>
 
-    <!-- Tableau de bord -->
     <section class="view on" id="v-dash">
-      <div class="grid">
-        <div class="card kpi"><i class="mi">deployed_code</i><b id="k1">0</b><span>Projets actifs</span></div>
-        <div class="card kpi"><i class="mi">rocket_launch</i><b>128</b><span>Déploiements ce mois</span></div>
-        <div class="card kpi"><i class="mi">memory</i><b>3,2 Go</b><span>Mémoire utilisée sur 8 Go</span></div>
-        <div class="card kpi"><i class="mi">verified_user</i><b>12/12</b><span>Certificats HTTPS valides</span></div>
+      <div class="top">
+        <div class="banner">
+          <div><h2>Vos serveurs sont en bonne santé</h2><p>Tous les services répondent. Dernier déploiement réussi il y a 4 minutes.</p>
+            <button class="btn" id="dep2"><i class="mi">rocket_launch</i>Déployer maintenant</button></div>
+          <!-- Baie de serveurs en 3D pure CSS -->
+          <div class="stage" aria-hidden="true"><div class="rack" id="rack"></div></div>
+        </div>
+        <div class="kgrid">
+          <div class="card kpi tilt"><i class="mi">deployed_code</i><b id="k1">0</b><span>Projets en ligne</span></div>
+          <div class="card kpi tilt"><i class="mi">rocket_launch</i><b>128</b><span>Déploiements ce mois</span></div>
+          <div class="card kpi tilt"><i class="mi">memory</i><b>3,2 Go</b><span>Mémoire sur 8 Go</span></div>
+          <div class="card kpi tilt"><i class="mi">verified_user</i><b>12/12</b><span>Certificats valides</span></div>
+        </div>
       </div>
+      <div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:18px">Chaîne de déploiement</h3>
+        <div class="pipe">
+          <div class="node"><i class="mi">commit</i>Push</div><div class="link"></div>
+          <div class="node"><i class="mi">construction</i>Build</div><div class="link"></div>
+          <div class="node"><i class="mi">inventory_2</i>Image</div><div class="link"></div>
+          <div class="node"><i class="mi">dns</i>Conteneur</div><div class="link"></div>
+          <div class="node live"><i class="mi">public</i>En ligne</div></div></div>
       <div class="two">
         <div class="card"><h3>Ressources du serveur</h3><br>
           <span>Processeur 38 %</span><div class="bar"><i style="width:38%"></i></div>
           <span>Mémoire 40 %</span><div class="bar"><i style="width:40%"></i></div>
-          <span>Disque 62 %</span><div class="bar"><i style="width:62%;background:var(--amber)"></i></div></div>
-        <div class="card"><h3>Derniers déploiements</h3><br><div id="recent"></div></div>
+          <span>Disque 62 %</span><div class="bar"><i style="width:62%;background:linear-gradient(90deg,var(--orange),var(--orange2))"></i></div></div>
+        <div class="card"><h3>Derniers projets</h3><br><div id="recent"></div></div>
       </div>
     </section>
 
-    <!-- Projets : CRUD par modals -->
     <section class="view" id="v-proj">
       <div class="card">
         <div class="tools"><input id="q" placeholder="Rechercher un projet" maxlength="60" aria-label="Rechercher"></div>
@@ -154,26 +217,23 @@ pre{background:#08130f;color:#9be8c6;border-radius:8px;padding:14px;font:13px/1.
       </div>
     </section>
 
-    <!-- Déploiements : journaux en direct -->
     <section class="view" id="v-logs">
       <div class="card"><div class="tools"><h3 style="flex:1">Journal de build</h3>
-        <button class="btn" id="dep"><i class="mi">play_arrow</i>Lancer un déploiement</button></div>
+        <button class="btn blue" id="dep"><i class="mi">play_arrow</i>Lancer un déploiement</button></div>
         <pre id="log">En attente d'un push...</pre></div>
     </section>
 
-    <!-- Mobile -->
     <section class="view" id="v-mob">
       <div class="two">
-        <div class="card"><h3>Songo - Android</h3><p style="color:var(--mute);margin:4px 0 14px">Version 1.3.0, canal stable</p>
-          <div style="display:flex;gap:16px;align-items:center"><div class="qr" role="img" aria-label="QR code de téléchargement"></div>
+        <div class="card"><h3>Songo - Android</h3><p style="color:var(--mute);margin:4px 0 16px">Version 1.3.0, canal stable</p>
+          <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div class="qr tilt" role="img" aria-label="QR code de téléchargement"></div>
           <div><button class="btn" data-toast="Lien de téléchargement copié"><i class="mi">download</i>Télécharger l'APK</button>
-          <p style="font-size:13px;color:var(--mute);margin-top:10px">SHA-256 vérifié</p></div></div></div>
+          <p style="font-size:13px;color:var(--mute);margin-top:10px">Somme SHA-256 vérifiée</p></div></div></div>
         <div class="card"><h3>Historique des versions</h3><br>
-          <table style="min-width:0"><tbody><tr><td>1.3.0</td><td>Stable</td><td>04/12/2026</td></tr><tr><td>1.3.0-beta</td><td>Bêta</td><td>02/12/2026</td></tr><tr><td>1.2.4</td><td>Stable</td><td>25/11/2026</td></tr></tbody></table></div>
+          <table style="min-width:0"><tbody><tr><td>1.3.0</td><td><span class="pill running">Stable</span></td><td>04/12/2026</td></tr><tr><td>1.3.0-beta</td><td><span class="pill building">Bêta</span></td><td>02/12/2026</td></tr><tr><td>1.2.4</td><td><span class="pill running">Stable</span></td><td>25/11/2026</td></tr></tbody></table></div>
       </div>
     </section>
 
-    <!-- Domaines -->
     <section class="view" id="v-dom">
       <div class="card"><div class="wrap"><table><thead><tr><th>Domaine</th><th>Projet</th><th>HTTPS</th></tr></thead><tbody>
         <tr><td>boussolefret.ntemcloud.app</td><td>BoussoleFret IA</td><td><span class="pill running">Valide</span></td></tr>
@@ -184,7 +244,7 @@ pre{background:#08130f;color:#9be8c6;border-radius:8px;padding:14px;font:13px/1.
   </main>
 </div>
 
-<!-- Modal de création, modification -->
+<!-- Modal création, modification -->
 <div class="ov" id="m-form"><form class="modal" id="pform" novalidate>
   <h2 id="mt">Nouveau projet</h2>
   <label for="pn">Nom du projet</label><div class="fld"><input id="pn" maxlength="40" placeholder="mon-application"></div>
@@ -194,7 +254,7 @@ pre{background:#08130f;color:#9be8c6;border-radius:8px;padding:14px;font:13px/1.
   <div class="acts"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn" type="submit"><i class="mi">check</i>Enregistrer</button></div>
 </form></div>
 
-<!-- Modal de suppression -->
+<!-- Modal suppression -->
 <div class="ov" id="m-del"><div class="modal"><h2>Supprimer le projet</h2>
   <p style="margin-top:8px;color:var(--mute)">Le conteneur, les domaines et les variables seront supprimés. Cette action est définitive.</p>
   <div class="acts"><button class="btn ghost" data-close>Annuler</button><button class="btn bad" id="delok"><i class="mi">delete</i>Supprimer</button></div></div></div>
@@ -203,51 +263,45 @@ pre{background:#08130f;color:#9be8c6;border-radius:8px;padding:14px;font:13px/1.
 
 <script>
 'use strict';
-/* Données de démonstration (en production : API Laravel avec requêtes préparées) */
+/* Données de démonstration (production : API Laravel, requêtes préparées) */
 let projects=[
  {id:1,name:'boussolefret-ia',type:'Web',branch:'main',status:'running'},
  {id:2,name:'edupay-cameroun',type:'Web',branch:'main',status:'running'},
  {id:3,name:'songo-mobile',type:'Mobile',branch:'release',status:'building'},
  {id:4,name:'vigira-api',type:'API',branch:'develop',status:'failed'}];
-let nextId=5, editId=null, delId=null;
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const LABEL={running:'En ligne',building:'Build en cours',failed:'Échec',stopped:'Arrêté'};
+let nextId=5,editId=null,delId=null;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LABEL={running:'En ligne',building:'Build en cours',failed:'Échec'};
+const REDUCE=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* Création d'éléments via textContent : aucune injection HTML (protection XSS) */
+/* Création DOM via textContent uniquement : protection XSS */
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
-function icon(name){return el('i','mi',name)}
-
-/* Notification toast */
+function icon(n){return el('i','mi',n)}
 function toast(msg,bad){const t=el('div','toast'+(bad?' bad':''));t.append(icon(bad?'error_outline':'check_circle'),el('span','',msg));$('#toasts').append(t);setTimeout(()=>t.remove(),3200)}
-
-/* Validation stricte : lettres minuscules, chiffres, tiret */
-const okName=v=>/^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/.test(v);
+const okName=v=>/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(v);
 
 /* Rendu du tableau */
 function render(){
-  const f=$('#q').value.trim().toLowerCase(), tb=$('#tb'); tb.replaceChildren();
+  const f=$('#q').value.trim().toLowerCase(),tb=$('#tb');tb.replaceChildren();
   projects.filter(p=>p.name.includes(f)).forEach(p=>{
-    const tr=el('tr','in');
-    tr.append(el('td','',p.name),el('td','',p.type),el('td','',p.branch));
-    const st=el('td'); st.append(el('span','pill '+p.status,LABEL[p.status])); tr.append(st);
-    tr.append(el('td','',p.name+'.ntemcloud.app'));
-    const a=el('td'); a.style.whiteSpace='nowrap';
+    const tr=el('tr','in');tr.append(el('td','',p.name),el('td','',p.type),el('td','',p.branch));
+    const st=el('td');st.append(el('span','pill '+p.status,LABEL[p.status]));tr.append(st,el('td','',p.name+'.ntemcloud.app'));
+    const a=el('td');a.style.whiteSpace='nowrap';
     [['edit','Modifier',()=>openForm(p)],['delete','Supprimer',()=>{delId=p.id;$('#m-del').classList.add('on')}]].forEach(([i,l,fn])=>{
       const b=el('button','ic');b.title=l;b.setAttribute('aria-label',l);b.append(icon(i));b.onclick=fn;a.append(b)});
-    tr.append(a); tb.append(tr);
-  });
+    tr.append(a);tb.append(tr)});
   $('#k1').textContent=projects.filter(p=>p.status==='running').length;
-  const r=$('#recent'); r.replaceChildren();
-  projects.slice(0,4).forEach(p=>{const d=el('div');d.style.cssText='display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)';
-    const s=el('span','pill '+p.status,LABEL[p.status]);d.append(el('span','',p.name),s);r.append(d)});
+  const r=$('#recent');r.replaceChildren();
+  projects.slice(0,4).forEach(p=>{const d=el('div');d.style.cssText='display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)';
+    d.append(el('span','',p.name),el('span','pill '+p.status,LABEL[p.status]));r.append(d)});
 }
 
-/* Modal formulaire */
+/* Modals CRUD */
 function openForm(p){editId=p?p.id:null;$('#mt').textContent=p?'Modifier le projet':'Nouveau projet';
   $('#pn').value=p?p.name:'';$('#pt').value=p?p.type:'Web';$('#pb').value=p?p.branch:'main';$('#perr').textContent='';$('#m-form').classList.add('on');$('#pn').focus()}
 $('#newp').onclick=()=>openForm(null);
 $('#pform').onsubmit=e=>{e.preventDefault();
-  const n=$('#pn').value.trim().toLowerCase(), b=$('#pb').value.trim();
+  const n=$('#pn').value.trim().toLowerCase(),b=$('#pb').value.trim();
   if(!okName(n)){$('#perr').textContent='Nom invalide : 3 à 40 caractères, minuscules, chiffres et tirets.';return}
   if(!/^[\w./-]{1,40}$/.test(b)){$('#perr').textContent='Nom de branche invalide.';return}
   if(editId){Object.assign(projects.find(p=>p.id===editId),{name:n,type:$('#pt').value,branch:b});toast('Projet modifié')}
@@ -261,33 +315,48 @@ $$('[data-toast]').forEach(b=>b.onclick=()=>toast(b.dataset.toast));
 
 /* Navigation */
 const T={dash:'Tableau de bord',proj:'Projets',logs:'Déploiements',mob:'Applications mobiles',dom:'Domaines'};
-$$('.nav[data-v]').forEach(b=>b.onclick=()=>{$$('.nav').forEach(n=>n.classList.remove('on'));b.classList.add('on');
-  $$('.view').forEach(v=>v.classList.remove('on'));$('#v-'+b.dataset.v).classList.add('on');$('#title').textContent=T[b.dataset.v];$('#side').classList.remove('open')});
+function go(v){$$('.nav[data-v]').forEach(n=>n.classList.toggle('on',n.dataset.v===v));$$('.view').forEach(x=>x.classList.remove('on'));
+  $('#v-'+v).classList.add('on');$('#title').textContent=T[v];$('#side').classList.remove('open')}
+$$('.nav[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 $('#burger').onclick=()=>$('#side').classList.toggle('open');
 
-/* Simulation du journal de build */
-$('#dep').onclick=()=>{const L=['Webhook GitHub reçu, signature valide','Clonage du dépôt, branche main','Détection : Node 20 (Nixpacks)','npm ci ... terminé','npm run build ... terminé','Image poussée vers le registre privé','Démarrage du nouveau conteneur','Contrôle /health ... 200 OK','Bascule Traefik, arrêt de l\'ancien conteneur','Déploiement réussi : https://mon-app.ntemcloud.app'];
+/* Journal de build simulé */
+function deploy(){go('logs');const L=['Webhook GitHub reçu, signature valide','Clonage du dépôt, branche main','Détection : Node 20 (Nixpacks)','npm ci ... terminé','npm run build ... terminé','Image poussée vers le registre privé','Démarrage du nouveau conteneur','Contrôle /health ... 200 OK',"Bascule Traefik, arrêt de l'ancien conteneur",'Déploiement réussi : https://mon-app.ntemcloud.app'];
   const log=$('#log');log.textContent='';let i=0;toast('Déploiement lancé');
-  const t=setInterval(()=>{log.textContent+='['+new Date().toLocaleTimeString('fr-FR')+'] '+L[i]+'\n';log.scrollTop=log.scrollHeight;if(++i>=L.length){clearInterval(t);toast('Déploiement terminé')}},550)};
+  const t=setInterval(()=>{log.textContent+='['+new Date().toLocaleTimeString('fr-FR')+'] '+L[i]+'\n';log.scrollTop=log.scrollHeight;if(++i>=L.length){clearInterval(t);toast('Déploiement terminé')}},550)}
+$('#dep').onclick=deploy;$('#dep2').onclick=deploy;
 
-/* Connexion (démonstration : validation côté client uniquement) */
-$$('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye),show=i.type==='password';i.type=show?'text':'password';b.firstChild.textContent=show?'visibility_off':'visibility';b.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe')});
+/* Connexion (démonstration : validation côté client) */
+$$('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye),s=i.type==='password';i.type=s?'text':'password';b.firstChild.textContent=s?'visibility_off':'visibility';b.setAttribute('aria-label',s?'Masquer le mot de passe':'Afficher le mot de passe')});
 $('#lform').onsubmit=e=>{e.preventDefault();
   if(!/^[^\s@]{1,64}@[^\s@]{1,60}\.[^\s@]{2,}$/.test($('#em').value.trim())){$('#lerr').textContent='Adresse e-mail invalide.';return}
   if($('#pw').value.length<8){$('#lerr').textContent='Le mot de passe doit contenir au moins 8 caractères.';return}
   $('#login').style.display='none';$('#app').style.display='block';cancelAnimationFrame(raf);render();toast('Connexion réussie')};
-$('#out').onclick=()=>{$('#app').style.display='none';$('#login').style.display='grid';$('#pw').value='';anim()};
+$('#out').onclick=()=>{$('#app').style.display='none';$('#login').style.display='grid';$('#pw').value='';loop()};
 
-/* Fond animé : orbites et courbes de gravitation */
-const cv=$('#bg'),cx=cv.getContext('2d');let raf,t0=0;
-function size(){cv.width=innerWidth;cv.height=innerHeight}addEventListener('resize',size);size();
-function anim(){t0+=.004;cx.fillStyle='rgba(13,31,28,.18)';cx.fillRect(0,0,cv.width,cv.height);
-  const mx=cv.width/2,my=cv.height/2;
-  for(let k=1;k<=7;k++){cx.beginPath();cx.strokeStyle='rgba(47,191,143,'+(.5-k*.05)+')';
-    for(let a=0;a<6.3;a+=.05){const r=k*55+Math.sin(a*3+t0*k)*10;const x=mx+Math.cos(a)*r*1.5,y=my+Math.sin(a)*r*.8;a?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
-    const a=t0*(2/k)*3+k;cx.beginPath();cx.fillStyle=k%2?'#f0a92e':'#2fbf8f';cx.arc(mx+Math.cos(a)*k*55*1.5,my+Math.sin(a)*k*55*.8,3,0,7);cx.fill()}
-  raf=requestAnimationFrame(anim)}
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)anim();
+/* Baie 3D : 4 unités de serveur générées en DOM (faces avant et côté) */
+(function(){const r=$('#rack');for(let k=0;k<4;k++){const u=el('div','unit');u.style.top=(k*42+8)+'px';
+  const f=el('div','uf'),s=el('div','ur');f.append(el('span','led'+(k%2?' g':'')),el('span','bar2'),el('span','led g'));u.append(f,s);r.append(u)}})();
+
+/* Inclinaison 3D au survol (cartes et formulaire) */
+$$('.tilt').forEach(c=>{if(REDUCE)return;
+  c.addEventListener('mousemove',e=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;
+    c.style.transform='perspective(700px) rotateX('+(-y*9)+'deg) rotateY('+(x*11)+'deg) translateZ(6px)'});
+  c.addEventListener('mouseleave',()=>{c.style.transform=''})});
+
+/* Globe 3D de noeuds : projection perspective, rotation et impulsions orange */
+const cv=$('#globe'),cx=cv.getContext('2d');let raf,ang=0;
+const P=[];for(let i=0;i<180;i++){const y=1-2*(i+.5)/180,r=Math.sqrt(1-y*y),th=i*2.399963;P.push({x:Math.cos(th)*r,y,z:Math.sin(th)*r,hot:i%17===0})}
+function size(){cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio}addEventListener('resize',size);size();
+function loop(){ang+=.0035;const W=cv.width,H=cv.height,R=Math.min(W,H)*.34,ox=W*.5,oy=H*.42;cx.clearRect(0,0,W,H);
+  const c=Math.cos(ang),s=Math.sin(ang),Q=P.map(p=>{const x=p.x*c-p.z*s,z=p.x*s+p.z*c,k=1/(1.9-z*.5);return{x:ox+x*R*k*1.9,y:oy+p.y*R*k*1.9,z,k,hot:p.hot}});
+  cx.lineWidth=1;for(let i=0;i<Q.length;i++)for(let j=i+1;j<Q.length;j++){const a=Q[i],b=Q[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<R*.3&&a.z>-.3&&b.z>-.3){cx.strokeStyle='rgba(98,199,255,'+(.28*(1-d/(R*.3)))+')';cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}
+  Q.forEach(q=>{const a=.25+.75*(q.z+1)/2;cx.beginPath();cx.fillStyle=q.hot?'rgba(255,122,26,'+a+')':'rgba(110,170,255,'+a+')';
+    cx.arc(q.x,q.y,(q.hot?4:2.2)*q.k*1.6*devicePixelRatio,0,7);cx.fill();
+    if(q.hot&&q.z>0){cx.beginPath();cx.strokeStyle='rgba(255,122,26,'+(.5-.5*((ang*40)%1))+')';cx.arc(q.x,q.y,(6+((ang*40)%1)*16)*devicePixelRatio,0,7);cx.stroke()}});
+  raf=requestAnimationFrame(loop)}
+if(REDUCE){ang=.8;loop();cancelAnimationFrame(raf)}else loop();
 </script>
 </body>
 </html>
