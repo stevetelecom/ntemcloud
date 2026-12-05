@@ -1,0 +1,116 @@
+<div class="scene">
+  <!-- Decor anime : orbes et grille perspective, purement CSS. -->
+  <div class="orb orb-one" aria-hidden="true"></div>
+  <div class="orb orb-two" aria-hidden="true"></div>
+  <div class="grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">
+        <mat-icon>cloud_queue</mat-icon>
+      </span>
+      <span>NtemCloud</span>
+    </div>
+
+    <span class="module-badge">
+      <mat-icon>verified_user</mat-icon>
+      Module 1 · Squelette
+    </span>
+  </header>
+
+  <main class="content">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">Plateforme d'hébergement web & mobile</p>
+      <h1 id="hero-title">
+        Un <em>git push</em>,<br />
+        et votre application est en ligne.
+      </h1>
+      <p class="lead">
+        NtemCloud construit, déploie et sécurise vos applications web et mobiles
+        sur votre propre infrastructure : HTTPS automatique, builds isolés et
+        distribution d'APK Flutter.
+      </p>
+
+      <div class="actions">
+        <button mat-flat-button class="cta" type="button" (click)="refresh()" [disabled]="loading()">
+          <mat-icon>{{ loading() ? 'sync' : 'health_and_safety' }}</mat-icon>
+          {{ loading() ? 'Vérification...' : 'Vérifier la plateforme' }}
+        </button>
+        <span class="hint">
+          <mat-icon>lock</mat-icon>
+          Aucune donnée sensible exposée
+        </span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="status-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="status-title">État de la plateforme</h2>
+          <p>Contrôle en direct des dépendances critiques du module 1.</p>
+        </div>
+
+        <span class="global-status" [class]="'global-status ' + globalStatus()">
+          <mat-icon>{{ statusIcon(globalStatus()) }}</mat-icon>
+          {{ globalLabel() }}
+        </span>
+      </div>
+
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Vérification en cours"></mat-progress-bar>
+      }
+
+      <ul class="check-list">
+        @for (check of checks(); track check.key) {
+          <li class="check">
+            <span class="check-icon">
+              <mat-icon>{{ check.icon }}</mat-icon>
+            </span>
+            <span class="check-text">
+              <strong>{{ check.label }}</strong>
+              <small>{{ check.description }}</small>
+            </span>
+            <span class="pill" [class]="'pill ' + check.status">
+              <mat-icon>{{ statusIcon(check.status) }}</mat-icon>
+              {{ statusText(check.status) }}
+            </span>
+          </li>
+        }
+      </ul>
+
+      <footer class="panel-foot">
+        <span>
+          Dernière vérification : <strong>{{ formattedCheckTime() }}</strong>
+        </span>
+        <span>
+          Environnement : <strong>{{ report()?.environment ?? 'inconnu' }}</strong>
+        </span>
+        <span>
+          API : <strong>{{ report()?.version ?? 'v1' }}</strong>
+        </span>
+      </footer>
+    </section>
+
+    <section class="stack" aria-labelledby="stack-title">
+      <h2 id="stack-title">Briques techniques</h2>
+      <div class="stack-grid">
+        @for (item of stack; track item.name) {
+          <article class="stack-card">
+            <span class="stack-icon">
+              <mat-icon>{{ item.icon }}</mat-icon>
+            </span>
+            <div>
+              <h3>{{ item.name }}</h3>
+              <p>{{ item.role }}</p>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">
+    <span>NtemCloud — Projet bonus ESTLC</span>
+    <span>Mekontso Olivier Steve · {{ year }}</span>
+  </footer>
+</div>

@@ -1,0 +1,39 @@
+# =============================================================================
+# Surcharge locale (developpement) : HTTP sans Let's Encrypt.
+# Ce fichier est charge automatiquement par "docker compose" en local.
+# En production, ne pas utiliser ce fichier (deployer avec -f docker-compose.yml).
+# =============================================================================
+
+services:
+  traefik:
+    command:
+      - --global.checkNewVersion=false
+      - --global.sendAnonymousUsage=false
+      - --log.level=INFO
+      - --accesslog=true
+      - --api.dashboard=false
+      - --entrypoints.web.address=:80
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=ntemcloud_proxy
+      - --providers.docker.endpoint=unix:///var/run/docker.sock
+
+  web:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ntemcloud_proxy
+      traefik.http.services.ntem-web.loadbalancer.server.port: "80"
+      traefik.http.routers.ntem-api.rule: "Host(`${API_HOST}`)"
+      traefik.http.routers.ntem-api.entrypoints: web
+      traefik.http.routers.ntem-api.service: ntem-web
+      traefik.http.routers.ntem-console-api.rule: "Host(`${CONSOLE_HOST}`) && PathPrefix(`/api`)"
+      traefik.http.routers.ntem-console-api.entrypoints: web
+      traefik.http.routers.ntem-console-api.service: ntem-web
+
+  console:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ntemcloud_proxy
+      traefik.http.routers.ntem-console.rule: "Host(`${CONSOLE_HOST}`)"
+      traefik.http.routers.ntem-console.entrypoints: web
+      traefik.http.services.ntem-console.loadbalancer.server.port: "80"

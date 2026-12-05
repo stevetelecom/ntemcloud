@@ -1,0 +1,414 @@
+# =============================================================================
+# NtemCloud - orchestration Docker de la plateforme (module 1 : squelette)
+# Services : Traefik, API Laravel, console Angular, PostgreSQL, Redis,
+#            Horizon, scheduler, MinIO, registre prive, Mailpit, proxy Docker.
+# =============================================================================
+name: ${COMPOSE_PROJECT_NAME:-ntemcloud}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-api-environment: &api-environment
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  APP_URL: ${APP_URL:-https://${API_HOST:?Definir API_HOST dans .env}}
+  LOG_CHANNEL: stderr
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_DATABASE: ${POSTGRES_DB:?Definir POSTGRES_DB dans .env}
+  DB_USERNAME: ${POSTGRES_USER:?Definir POSTGRES_USER dans .env}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD dans .env}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Definir REDIS_PASSWORD dans .env}
+  QUEUE_CONNECTION: redis
+  CACHE_STORE: redis
+  SESSION_DRIVER: redis
+  SESSION_DOMAIN: .${ROOT_DOMAIN:-ntemcloud.app}
+  FILESYSTEM_DISK: s3
+  AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?Definir MINIO_ROOT_USER dans .env}
+  AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Definir MINIO_ROOT_PASSWORD dans .env}
+  AWS_DEFAULT_REGION: us-east-1
+  AWS_BUCKET: ${MINIO_BUCKET:-ntemcloud}
+  AWS_ENDPOINT: http://minio:9000
+  AWS_USE_PATH_STYLE_ENDPOINT: "true"
+  CORS_ALLOWED_ORIGINS: http://${CONSOLE_HOST:?Definir CONSOLE_HOST dans .env},https://${CONSOLE_HOST:?Definir CONSOLE_HOST dans .env}
+  SANCTUM_STATEFUL_DOMAINS: ${CONSOLE_HOST:?Definir CONSOLE_HOST dans .env}
+  DOCKER_HOST: tcp://docker-proxy:2375
+  NTEMCLOUD_BASE_DOMAIN: ${ROOT_DOMAIN:-ntemcloud.app}
+  NTEMCLOUD_REGISTRY: registry:5000
+  NTEMCLOUD_TRAEFIK_NETWORK: ntemcloud_proxy
+  WAIT_FOR_DB: "true"
+
+services:
+  # ---------------------------------------------------------------------------
+  # Reverse proxy : HTTPS automatique et routage par labels Docker.
+  # ---------------------------------------------------------------------------
+  traefik:
+    image: traefik:v3.1
+    container_name: ntemcloud-traefik
+    restart: unless-stopped
+    command:
+      - --global.checkNewVersion=false
+      - --global.sendAnonymousUsage=false
+      - --log.level=INFO
+      - --accesslog=true
+      - --api.dashboard=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.web.http.redirections.entrypoint.permanent=true
+      - --entrypoints.websecure.address=:443
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=ntemcloud_proxy
+      - --providers.docker.endpoint=unix:///var/run/docker.sock
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?Definir ACME_EMAIL dans .env}
+      - --certificatesresolvers.letsencrypt.acme.storage=/acme/acme.json
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik_acme:/acme
+    networks:
+      - proxy
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # API Laravel 11 (php-fpm).
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ./backend
+      target: api
+    image: ${COMPOSE_PROJECT_NAME:-ntemcloud}/api:${IMAGE_TAG:-local}
+    container_name: ntemcloud-api
+    restart: unless-stopped
+    init: true
+    env_file:
+      - ./backend/.env
+    environment:
+      <<: *api-environment
+      RUN_MIGRATIONS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+      - egress
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Nginx : sert le dossier public Laravel et transmet le PHP a l'API.
+  # Seul service applicatif expose via Traefik.
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: ./backend
+      target: web
+    image: ${COMPOSE_PROJECT_NAME:-ntemcloud}/web:${IMAGE_TAG:-local}
+    container_name: ntemcloud-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - proxy
+      - internal
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ntemcloud_proxy
+      traefik.http.services.ntem-web.loadbalancer.server.port: "80"
+      # API publique : api.ntemcloud.app
+      traefik.http.routers.ntem-api.rule: "Host(`${API_HOST}`)"
+      traefik.http.routers.ntem-api.entrypoints: websecure
+      traefik.http.routers.ntem-api.tls.certresolver: letsencrypt
+      traefik.http.routers.ntem-api.service: ntem-web
+      # API consommee par la console sur le meme domaine : /api/*
+      traefik.http.routers.ntem-console-api.rule: "Host(`${CONSOLE_HOST}`) && PathPrefix(`/api`)"
+      traefik.http.routers.ntem-console-api.entrypoints: websecure
+      traefik.http.routers.ntem-console-api.tls.certresolver: letsencrypt
+      traefik.http.routers.ntem-console-api.service: ntem-web
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Console Angular 18 servie par nginx.
+  # ---------------------------------------------------------------------------
+  console:
+    build:
+      context: ./frontend
+      target: runtime
+    image: ${COMPOSE_PROJECT_NAME:-ntemcloud}/console:${IMAGE_TAG:-local}
+    container_name: ntemcloud-console
+    restart: unless-stopped
+    networks:
+      - proxy
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ntemcloud_proxy
+      traefik.http.routers.ntem-console.rule: "Host(`${CONSOLE_HOST}`)"
+      traefik.http.routers.ntem-console.entrypoints: websecure
+      traefik.http.routers.ntem-console.tls.certresolver: letsencrypt
+      traefik.http.services.ntem-console.loadbalancer.server.port: "80"
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Horizon : traitement asynchrone des builds et deploiements.
+  # ---------------------------------------------------------------------------
+  horizon:
+    build:
+      context: ./backend
+      target: api
+    image: ${COMPOSE_PROJECT_NAME:-ntemcloud}/api:${IMAGE_TAG:-local}
+    container_name: ntemcloud-horizon
+    restart: unless-stopped
+    init: true
+    command: ["php", "artisan", "horizon"]
+    env_file:
+      - ./backend/.env
+    environment:
+      <<: *api-environment
+      RUN_MIGRATIONS: "false"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+      - egress
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Planificateur Laravel (sauvegardes, nettoyages, alertes).
+  # ---------------------------------------------------------------------------
+  scheduler:
+    build:
+      context: ./backend
+      target: api
+    image: ${COMPOSE_PROJECT_NAME:-ntemcloud}/api:${IMAGE_TAG:-local}
+    container_name: ntemcloud-scheduler
+    restart: unless-stopped
+    init: true
+    command: ["php", "artisan", "schedule:work"]
+    env_file:
+      - ./backend/.env
+    environment:
+      <<: *api-environment
+      RUN_MIGRATIONS: "false"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+      - egress
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16.
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: ntemcloud-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Definir POSTGRES_DB dans .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Definir POSTGRES_USER dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD dans .env}
+      TZ: ${TZ:-Africa/Douala}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - internal
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Redis 7 : cache, sessions et files d'attente Horizon.
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: ntemcloud-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?Definir REDIS_PASSWORD dans .env}
+      - --maxmemory-policy
+      - noeviction
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Definir REDIS_PASSWORD dans .env}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # MinIO : stockage des APK, sauvegardes et artefacts.
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: ntemcloud-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Definir MINIO_ROOT_USER dans .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Definir MINIO_ROOT_PASSWORD dans .env}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - internal
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # Cree le bucket prive une fois MinIO demarre.
+  minio-init:
+    image: minio/mc:latest
+    container_name: ntemcloud-minio-init
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Definir MINIO_ROOT_USER dans .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Definir MINIO_ROOT_PASSWORD dans .env}
+      MINIO_BUCKET: ${MINIO_BUCKET:-ntemcloud}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET"
+        mc anonymous set none "local/$$MINIO_BUCKET"
+    networks:
+      - internal
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Registre Docker prive (interne uniquement).
+  # ---------------------------------------------------------------------------
+  registry:
+    image: registry:2
+    container_name: ntemcloud-registry
+    restart: unless-stopped
+    environment:
+      REGISTRY_HTTP_SECRET: ${REGISTRY_HTTP_SECRET:?Definir REGISTRY_HTTP_SECRET dans .env}
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+    volumes:
+      - registry_data:/var/lib/registry
+    networks:
+      - internal
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Proxy restreint vers le socket Docker (jamais monte dans l'API).
+  # ---------------------------------------------------------------------------
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3
+    container_name: ntemcloud-docker-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      IMAGES: "1"
+      NETWORKS: "1"
+      VOLUMES: "1"
+      INFO: "1"
+      VERSION: "1"
+      POST: "1"
+      EXEC: "0"
+      BUILD: "0"
+      AUTH: "0"
+      SECRETS: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - internal
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Mailpit : capture des e-mails en developpement.
+  # ---------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: ntemcloud-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - internal
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+networks:
+  proxy:
+    name: ntemcloud_proxy
+  internal:
+    name: ntemcloud_internal
+    internal: true
+  egress:
+    name: ntemcloud_egress
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  registry_data:
+  traefik_acme:
